@@ -1,0 +1,67 @@
+name: Build Glif iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  APP_VERSION: "1.0.0"
+
+jobs:
+  build-ipa:
+    name: Build unsigned Glif IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          echo "Selected: ${latest:-default}"
+          if [ -n "$latest" ]; then sudo xcode-select -s "$latest"; fi
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Glif.xcodeproj \
+            -scheme Glif \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tail -n 80
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          app="build/Build/Products/Release-iphoneos/Glif.app"
+          test -d "$app"
+          rm -rf Payload && mkdir Payload
+          cp -R "$app" Payload/
+          zip -qr "Glif-${APP_VERSION}-unsigned.ipa" Payload
+          unzip -l "Glif-${APP_VERSION}-unsigned.ipa" | tail -n 5
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glif-${{ env.APP_VERSION }}-unsigned-ipa
+          path: Glif-${{ env.APP_VERSION }}-unsigned.ipa
+          if-no-files-found: error
