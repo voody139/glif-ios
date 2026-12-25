@@ -16,6 +16,16 @@ env:
   APP_VERSION: "1.0.0"
 
 jobs:
+  probe:
+    name: Runner probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe hosted runner
+        run: |
+          echo "runner probe ok"
+          uname -a
+
   build-ipa:
     name: Build unsigned Glif IPA
     runs-on: macos-15
