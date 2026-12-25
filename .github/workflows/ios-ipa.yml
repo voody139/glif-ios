@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: glif-ios-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   APP_VERSION: "1.0.0"
 
@@ -47,7 +51,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build | tail -n 80
+            build 2>&1 | tee build.log | tail -n 120
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glif-build-log
+          path: |
+            build.log
+            project.yml
+          if-no-files-found: ignore
 
       - name: Package unsigned IPA
         run: |
