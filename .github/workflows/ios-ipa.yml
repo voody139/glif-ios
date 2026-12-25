@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: glif-ios-${{ github.ref }}
@@ -16,16 +16,6 @@ env:
   APP_VERSION: "1.0.0"
 
 jobs:
-  probe:
-    name: Runner probe
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Probe hosted runner
-        run: |
-          echo "runner probe ok"
-          uname -a
-
   build-ipa:
     name: Build unsigned Glif IPA
     runs-on: macos-15
@@ -89,3 +79,14 @@ jobs:
           name: Glif-${{ env.APP_VERSION }}-unsigned-ipa
           path: Glif-${{ env.APP_VERSION }}-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: Глиф ${{ env.APP_VERSION }}
+          body: |
+            Первая сборка «Глиф» для iOS 18+.
+
+            Файл `Glif-1.0.0-unsigned.ipa` не подписан. Перед установкой подпишите его своим сертификатом Apple Developer.
+          files: Glif-${{ env.APP_VERSION }}-unsigned.ipa
